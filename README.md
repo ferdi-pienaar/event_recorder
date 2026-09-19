@@ -121,18 +121,18 @@ This project includes two directories containing working sample applications.
 ## Directory 'example'
 dependency_root.cpp defines three tables managed by one manager. One's entry type is an array of two timestamps, corresponding to the beginning and end of an event. The other tables have integer entry type. In addition, one table is an instance of TableRollover (i.e. its type hard-coded 'rollover'), one table is an instance of TableOneshot (i.e. its type is hard-code 'one-shot'), and the third table can be modified at run-time to be either 'rollover' or 'one-shot'.
 
-In this example, the function that selects which tables to apply operator commands to is a sub-string matcher: the commands apply to tables whose names contain the sub-string provided by the operator.
+In this example, the function that selects the tables that operator commands apply to is a sub-string matcher: commands apply to tables whose names contain the sub-string provided by the operator.
 
 ## Directory 'example_early'
 This example shows how event_recorder records events that happen before main() runs, because the event_recorder's initialization dependencies can be satisfied before main() runs.
 
-In this example, the function that selects which tables to apply operator commands to is a regular expression matcher: the commands apply to tables whose names match the regular expression provided by the operator.
+In this example, the function that selects the tables that operator commands apply to is a regular expression matcher: commands apply to tables whose names match the regular expression provided by the operator.
 
 # The manager interface
 The operator controls the table via the manager interface. The following can be done via the manager interface:
 - dump the contents of tables, using an entry-dump function written by the client
 - enable or disable writing to tables
-- change table mode: oneshot or rollover (during this change, the contents of the table is lost)
+- change table mode: oneshot or rollover
 - re-size the tables (only while table is disabled)
 - clear tables, i.e. delete all entries
 - dump table state, using a function written by the client to display: table size, enabled/disabled, oneshot/rollover, number of entries in table, stopped (writing disabled not by management: e.g. oneshot table is full, or function stop() called)

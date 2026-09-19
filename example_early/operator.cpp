@@ -22,9 +22,8 @@ void Operator::run() const
 }
 
 // Read line from stdin and make corresponding calls to Table Manager.
-// Example commands: "enable .*": enable all tables
-//                   "e .*": enable all tables, since 'e' suffices to identify the command.
-//                   "si ti.* 100": set the size of tables with names starting with string "ti" to 100.
+// Example commands: "e": enable all tables, since 'e' suffices to identify the command.
+//                   "si ^ti 100": set the size of tables with names starting with "ti" to 100.
 //                   "si .* 10": set all tables to size 10.
 // You may use only the initial letters of each command, but must write at least "si" to
 // distinguish "size" from "state", and "di" to distinguish "disable" from "dump".
@@ -45,10 +44,7 @@ bool Operator::handle_command() const
     std::regex r(match_string);
 
     // Lambda returns true if match_string is a regular expression that matches the table's name.
-    auto matcher = [&](const std::string &table_name)
-    {
-        return regex_search(table_name, r);
-    };
+    auto matcher = [&](const std::string &table_name) { return regex_search(table_name, r); };
 
     return handle_command(cmd, line, matcher);
 }

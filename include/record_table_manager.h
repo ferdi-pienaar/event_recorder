@@ -39,6 +39,7 @@ public:
 private:
     bool do_tables(const std::function<bool(const std::string &)> &,
                    const std::function<bool(Table_op_itf &)> &) const;
+    void operator_msg(const std::string &) const;
 
     std::map<std::string, Table_op_itf &> m_tables;
     const OPERATOR_OUTPUT_CALLBACK m_operator_out = nullptr;

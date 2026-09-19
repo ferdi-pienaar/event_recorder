@@ -15,7 +15,7 @@ template <typename ENTRY, RolloverType RT> class Table;
 template <typename ENTRY, RolloverType RT = RolloverType::RuntimeSelect> class Table_iterator
 {
 public:
-    Table_iterator(const Table<ENTRY, RT> &table);
+    Table_iterator(const Table<ENTRY, RT> &table) : m_table(table) {}
     void begin() noexcept;
     void next() noexcept;
     const ENTRY &get_current() noexcept;
@@ -26,11 +26,6 @@ private:
     ENTRY *m_current = nullptr;
     unsigned m_entries_remain = 0; // The number of entries we still have to advance.
 };
-
-template <typename ENTRY, RolloverType RT>
-Table_iterator<ENTRY, RT>::Table_iterator(const Table<ENTRY, RT> &table) : m_table(table)
-{
-}
 
 template <typename ENTRY, RolloverType RT> void Table_iterator<ENTRY, RT>::begin() noexcept
 {
@@ -44,7 +39,6 @@ template <typename ENTRY, RolloverType RT> void Table_iterator<ENTRY, RT>::begin
         // All entries not filled, so start with the first entry in the array.
         m_current = m_table.m_entries;
     }
-
     m_entries_remain = m_table.m_num_written_entries;
 }
 

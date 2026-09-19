@@ -62,33 +62,33 @@ bool Table_manager::do_tables(const std::function<bool(const std::string &)> &na
     bool result = true; // Success, unless something fails below.
     for (auto iter = m_tables.begin();; ++iter)
     {
-        // Search remaining items in map.
+        // Search remaining items in map for a matching name.
         iter = std::find_if(iter, m_tables.end(), matcher);
         if (iter == m_tables.end())
         {
+            // Done: no (more) matching tables.
             break;
         }
 
-        // Found a matching table: output its name so client knows which tables matched its input.
-        if (m_operator_out != nullptr)
-        {
-            std::ostringstream out;
-            out << "Table '" << iter->first << "'" << std::endl;
-            m_operator_out(out.str());
-        }
-        auto &table = iter->second;
+        // Found a matching table: output its name so operator knows this table matched their input.
+        auto &[name, table] = *iter;
+        operator_msg("Table '" + name + "'\n");
+
         if (table_fn(table) == false)
         {
-            if (m_operator_out != nullptr)
-            {
-                std::ostringstream out;
-                out << "Operation failed on table '" << iter->first << "'" << std::endl;
-                m_operator_out(out.str());
-            }
+            operator_msg("Operation failed on table '" + name + "'\n");
             result = false;
         }
     }
     return result;
+}
+
+// Send msg to operator.
+void Table_manager::operator_msg(const std::string &m) const
+{
+    if (m_operator_out == nullptr)
+        return;
+    m_operator_out(m);
 }
 
 } // namespace Event_record

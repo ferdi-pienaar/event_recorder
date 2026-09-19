@@ -12,8 +12,7 @@
 
 using namespace Event_record;
 
-// Returns a reference to an initialized table. This may be called before main() runs;
-// table is initialized the first time this function is called.
+// This table can record events before main() runs.
 static Table<timespec> table(Table_init_config().size(4).enable(), dump_ts_cb, dump_table_state_cb);
 
 // Create Event_generator and record an event before main() runs.
