@@ -9,6 +9,19 @@
 
 using namespace Event_record;
 
+// A 'dumper' functor that lets test check what code-under-test dumps.
+template <typename ENTRY>
+struct Dump_spy
+{
+    // Save 'dumped' entries so we can examine them later.
+    void operator()(const ENTRY & i)
+    {
+        store.push_back(i);
+    }
+
+    std::vector<ENTRY> store;
+};
+
 // Helper function: return a lambda that returns true if sub_string appears in table_name.
 std::function<bool(const std::string &)> get_substring_matcher(const std::string &sub_string)
 {
@@ -137,18 +150,64 @@ TEST_F(Record_table_test, write_1_entry)
     EXPECT_EQ(1, rtable.get_num_written_entries());
 }
 
-// A 'dumper' functor that lets test check what code-under-test dumps.
-template <typename ENTRY>
-struct Dump_spy
+class Record_tableRollover_test : public testing::Test
 {
-    // Save 'dumped' entries so we can examine them later.
-    void operator()(const ENTRY & i)
-    {
-        store.push_back(i);
-    }
+protected:
+    Record_tableRollover_test() : rtable(Table_init_config().size(1), std::ref(dump_spy)) {}
 
-    std::vector<ENTRY> store;
+    TableRollover<int> rtable;
+    Dump_spy<int> dump_spy;
 };
+
+// A table that's hardcoded rollover refuses command to become oneshot.
+TEST_F(Record_tableRollover_test, set_oneshot_fail)
+{
+    EXPECT_FALSE(rtable.oneshot(true));
+    EXPECT_FALSE(rtable.oneshot());
+}
+
+// Rollover, so new entries overwrite old ones.
+TEST_F(Record_tableRollover_test, rollover)
+{
+    rtable.enable(true);
+    rtable.get_write_entry() = 1;
+    rtable.get_write_entry() = 2;
+    rtable.dump();
+
+    // The sole entry is the last one written.
+    ASSERT_EQ(1, dump_spy.store.size());
+    EXPECT_EQ(2, dump_spy.store.front());
+}
+
+class Record_tableOneshot_test : public testing::Test
+{
+protected:
+    Record_tableOneshot_test() : rtable(Table_init_config().size(1), std::ref(dump_spy)) {}
+
+    TableOneshot<int> rtable;
+    Dump_spy<int> dump_spy;
+};
+
+// A table that's hardcoded oneshot refuses command to become rollover.
+TEST_F(Record_tableOneshot_test, set_rollover_fail)
+{
+    EXPECT_FALSE(rtable.oneshot(false));
+    EXPECT_TRUE(rtable.oneshot());
+}
+
+// Oneshot, so writing stops when table is full.
+TEST_F(Record_tableOneshot_test, oneshot)
+{
+    rtable.enable(true);
+    rtable.get_write_entry() = 1;
+    EXPECT_TRUE(rtable.is_stopped());
+    rtable.get_write_entry() = 2;
+    rtable.dump();
+
+    // The sole entry is the first one written.
+    ASSERT_EQ(1, dump_spy.store.size());
+    EXPECT_EQ(1, dump_spy.store.front());
+}
 
 class Record_table_with_entries_test : public testing::Test
 {
@@ -182,7 +241,7 @@ TEST_F(Record_table_with_entries_test, iterator_first)
     EXPECT_TRUE(table_iter.end());
 }
 
-// Get write entry does not access an real entry because the table is disabled.
+// Get write entry does not access a real entry because the table is disabled.
 TEST_F(Record_table_with_entries_test, disabled_table_write)
 {
     // Get write entry does not access an real entry because the table is disabled.
@@ -320,16 +379,16 @@ public:
     bool stopped = false;
 };
 
-// A 'dumper' functor that lets test check what table names manager dumps.
-struct Name_spy
+// A 'dumper' functor that lets test check what the manager outputs to operator.
+struct Operator_spy
 {
-    // Save 'dumped' names so we can examine them later.
-    void operator()(const std::string &name)
+    // Save 'dumped' lines so we can examine them later.
+    void operator()(const std::string &line)
     {
-        names.push_back(name);
+        lines.push_back(line);
     }
 
-    std::vector<std::string> names;
+    std::vector<std::string> lines;
 };
 
 // A manager with several tables, some of them enabled and with entries.
@@ -346,7 +405,7 @@ class Record_table_manager_test : public testing::Test
                {"float-table", ftable},
                {"float-table2", ftable2},
                {"ftab3", ftable3}},
-              std::ref(name_spy)) {};
+              std::ref(operator_spy)) {};
 
     virtual void SetUp()
     {
@@ -364,7 +423,7 @@ class Record_table_manager_test : public testing::Test
     Table<float> ftable2;
     Dump_spy<float> float_dump_spy3;
     Table<float> ftable3;
-    Name_spy name_spy;
+    Operator_spy operator_spy;
     Table_manager mgr;
 };
 
@@ -449,8 +508,8 @@ TEST_F(Record_table_manager_test, names)
 {
     EXPECT_TRUE(mgr.dump_tables(get_substring_matcher("f")));
 
-    ASSERT_EQ(3, name_spy.names.size());
-    EXPECT_EQ("Table 'float-table'\n", name_spy.names[0]);
-    EXPECT_EQ("Table 'float-table2'\n", name_spy.names[1]);
-    EXPECT_EQ("Table 'ftab3'\n", name_spy.names[2]);
+    ASSERT_EQ(3, operator_spy.lines.size());
+    EXPECT_EQ("Table 'float-table'\n", operator_spy.lines[0]);
+    EXPECT_EQ("Table 'float-table2'\n", operator_spy.lines[1]);
+    EXPECT_EQ("Table 'ftab3'\n", operator_spy.lines[2]);
 }

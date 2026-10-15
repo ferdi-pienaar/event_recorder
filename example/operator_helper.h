@@ -1,6 +1,7 @@
 /*
  * Helper functions used by the operator that manages and dumps the record tables.
  */
+#pragma once
 #include "example_event_data_types.h"
 #include <string>
 

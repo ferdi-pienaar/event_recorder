@@ -128,6 +128,9 @@ This example shows how event_recorder records events that happen before main() r
 
 In this example, the function that selects the tables that operator commands apply to is a regular expression matcher: commands apply to tables whose names match the regular expression provided by the operator.
 
+## Project event_recorder-client
+Project [event_recorder-client](https://github.com/ferdi-pienaar/event_recorder-client) uses this library.
+
 # The manager interface
 The operator controls the table via the manager interface. The following can be done via the manager interface:
 - dump the contents of tables, using an entry-dump function written by the client
