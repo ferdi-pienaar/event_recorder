@@ -89,7 +89,7 @@ TEST_F(Record_table_test, set_size_enabled)
 {
     Table<int> rtable(Table_init_config().size(1).enable());
 
-    EXPECT_FALSE(rtable.set_size(2));
+    EXPECT_EQ(rtable.set_size(2), Table_op_itf::Result::FAIL_WHILE_ENABLED);
 }
 
 // Can't modify oneshot/rollover of an enabled table.
@@ -97,7 +97,7 @@ TEST_F(Record_table_test, set_oneshot_enabled)
 {
     Table<int> rtable(Table_init_config().size(1).enable());
 
-    EXPECT_FALSE(rtable.oneshot(true));
+    EXPECT_EQ(rtable.oneshot(true), Table_op_itf::Result::FAIL_WHILE_ENABLED);
 }
 
 // Can't dump if no dump callback is registered.
@@ -105,7 +105,7 @@ TEST_F(Record_table_test, dump_no_callback)
 {
     Table<int> rtable(Table_init_config().size(1));
 
-    EXPECT_FALSE(rtable.dump());
+    EXPECT_EQ(rtable.dump(), Table_op_itf::Result::FAIL_CALLBACK_NOT_REGISTERED);
 }
 
 // Can't dump_state if no dump_state callback is registered.
@@ -113,14 +113,14 @@ TEST_F(Record_table_test, dump_state_no_callback)
 {
     Table<int> rtable(Table_init_config().size(1));
 
-    EXPECT_FALSE(rtable.dump_state());
+    EXPECT_EQ(rtable.dump_state(), Table_op_itf::Result::FAIL_CALLBACK_NOT_REGISTERED);
 }
 
 TEST_F(Record_table_test, table_enable_empty_fail)
 {
     Table<int> rtable;
 
-    EXPECT_FALSE(rtable.enable(true));
+    EXPECT_EQ(rtable.enable(true), Table_op_itf::Result::FAIL_WHILE_SIZE_0);
 }
 
 TEST_F(Record_table_test, table_enable)
@@ -128,7 +128,7 @@ TEST_F(Record_table_test, table_enable)
     Table<int> rtable(Table_init_config().size(12));
 
     EXPECT_FALSE(rtable.enabled());
-    EXPECT_TRUE(rtable.enable(true));
+    EXPECT_EQ(rtable.enable(true), Table_op_itf::Result::OK);
     EXPECT_TRUE(rtable.enabled());
 }
 
@@ -136,8 +136,8 @@ TEST_F(Record_table_test, table_resize_and_enable)
 {
     Table<int> rtable;
 
-    EXPECT_TRUE(rtable.set_size(6));
-    EXPECT_TRUE(rtable.enable(true));
+    EXPECT_EQ(rtable.set_size(6), Table_op_itf::Result::OK);
+    EXPECT_EQ(rtable.enable(true), Table_op_itf::Result::OK);
     EXPECT_TRUE(rtable.enabled());
 }
 
@@ -162,7 +162,7 @@ protected:
 // A table that's hardcoded rollover refuses command to become oneshot.
 TEST_F(Record_tableRollover_test, set_oneshot_fail)
 {
-    EXPECT_FALSE(rtable.oneshot(true));
+    EXPECT_EQ(rtable.oneshot(true), Table_op_itf::Result::FAIL_RUNTIME_CHANGE);
     EXPECT_FALSE(rtable.oneshot());
 }
 
@@ -191,7 +191,7 @@ protected:
 // A table that's hardcoded oneshot refuses command to become rollover.
 TEST_F(Record_tableOneshot_test, set_rollover_fail)
 {
-    EXPECT_FALSE(rtable.oneshot(false));
+    EXPECT_EQ(rtable.oneshot(false), Table_op_itf::Result::FAIL_RUNTIME_CHANGE);
     EXPECT_TRUE(rtable.oneshot());
 }
 
@@ -254,15 +254,15 @@ TEST_F(Record_table_with_entries_test, disabled_table_write)
 // Empty table is enabled, but still has no entries, so iterator ends.
 TEST_F(Record_table_with_entries_test, iterator_no_writes)
 {
-    EXPECT_TRUE(empty_table.enable(true));
+    EXPECT_EQ(empty_table.enable(true), Table_op_itf::Result::OK);
     empty_table_iter.begin();
     EXPECT_TRUE(empty_table_iter.end());
 }
 
 TEST_F(Record_table_with_entries_test, clear)
 {
-    EXPECT_TRUE(itable.enable(false));
-    EXPECT_TRUE(itable.clear());
+    EXPECT_EQ(itable.enable(false), Table_op_itf::Result::OK);
+    EXPECT_EQ(itable.clear(), Table_op_itf::Result::OK);
     // Verify no entries after clear.
     table_iter.begin();
     EXPECT_TRUE(table_iter.end());
@@ -298,24 +298,24 @@ TEST_F(Record_table_with_entries_test, iterator_next)
 TEST_F(Record_table_with_entries_test, rollover)
 {
     // Reduce size to trigger rollover.
-    EXPECT_TRUE(itable.enable(false));
-    EXPECT_TRUE(itable.set_size(1));
-    EXPECT_TRUE(itable.enable(true));
+    EXPECT_EQ(itable.enable(false), Table_op_itf::Result::OK);
+    EXPECT_EQ(itable.set_size(1), Table_op_itf::Result::OK);
+    EXPECT_EQ(itable.enable(true), Table_op_itf::Result::OK);
 
     itable.get_write_entry() = 25;
     itable.get_write_entry() = 29;
     
-    EXPECT_TRUE(itable.dump());
+    EXPECT_EQ(itable.dump(), Table_op_itf::Result::OK);
     ASSERT_EQ(1, dump_spy.store.size());
     EXPECT_EQ(29, dump_spy.store[0]);
 }
 
 TEST_F(Record_table_with_entries_test, oneshot)
 {
-    EXPECT_TRUE(itable.enable(false));
-    EXPECT_TRUE(itable.set_size(2));
-    EXPECT_TRUE(itable.oneshot(true));
-    EXPECT_TRUE(itable.enable(true));
+    EXPECT_EQ(itable.enable(false), Table_op_itf::Result::OK);
+    EXPECT_EQ(itable.set_size(2), Table_op_itf::Result::OK);
+    EXPECT_EQ(itable.oneshot(true), Table_op_itf::Result::OK);
+    EXPECT_EQ(itable.enable(true), Table_op_itf::Result::OK);
 
     itable.get_write_entry() = 13;
     EXPECT_TRUE(itable.active());
@@ -324,7 +324,7 @@ TEST_F(Record_table_with_entries_test, oneshot)
     itable.get_write_entry() = 15;
 
     // Only the first 2 entries are saved, because table is full.
-    EXPECT_TRUE(itable.dump());
+    EXPECT_EQ(itable.dump(), Table_op_itf::Result::OK);
     ASSERT_EQ(2, dump_spy.store.size());
     EXPECT_EQ(13, dump_spy.store[0]);
     EXPECT_EQ(14, dump_spy.store[1]);
@@ -333,26 +333,26 @@ TEST_F(Record_table_with_entries_test, oneshot)
 // After changing from oneshot to rollover, table records new entries.
 TEST_F(Record_table_with_entries_test, oneshot_to_rollover)
 {
-    EXPECT_TRUE(itable.enable(false));
-    EXPECT_TRUE(itable.set_size(2));
-    EXPECT_TRUE(itable.oneshot(true));
-    EXPECT_TRUE(itable.enable(true));
+    EXPECT_EQ(itable.enable(false), Table_op_itf::Result::OK);
+    EXPECT_EQ(itable.set_size(2), Table_op_itf::Result::OK);
+    EXPECT_EQ(itable.oneshot(true), Table_op_itf::Result::OK);
+    EXPECT_EQ(itable.enable(true), Table_op_itf::Result::OK);
 
     itable.get_write_entry() = 13;
     itable.get_write_entry() = 14;
     EXPECT_FALSE(itable.active()); // stopped.
 
     // Disable, change to rollover mode, and re-enable.
-    EXPECT_TRUE(itable.enable(false));
-    EXPECT_TRUE(itable.oneshot(false));
-    EXPECT_TRUE(itable.enable(true));
+    EXPECT_EQ(itable.enable(false), Table_op_itf::Result::OK);
+    EXPECT_EQ(itable.oneshot(false), Table_op_itf::Result::OK);
+    EXPECT_EQ(itable.enable(true), Table_op_itf::Result::OK);
 
     // Table is active and adds new entry.
     EXPECT_TRUE(itable.active()); // no longer stopped.
     itable.get_write_entry() = 15;
 
     // Only most recent entries are saved due to rollover.
-    EXPECT_TRUE(itable.dump());
+    EXPECT_EQ(itable.dump(), Table_op_itf::Result::OK);
     ASSERT_EQ(2, dump_spy.store.size());
     EXPECT_EQ(14, dump_spy.store[0]);
     EXPECT_EQ(15, dump_spy.store[1]);
@@ -391,6 +391,18 @@ struct Operator_spy
     std::vector<std::string> lines;
 };
 
+// A 'dumper' functor that lets test check what the manager outputs to operator.
+struct Operator_result_spy
+{
+    // Save 'dumped' lines so we can examine them later.
+    void operator()(Table_op_itf::Result result, const std::string &name)
+    {
+        results.emplace_back(result, name);
+    }
+
+    std::vector<std::pair<Table_op_itf::Result, std::string>> results;
+};
+
 // A manager with several tables, some of them enabled and with entries.
 class Record_table_manager_test : public testing::Test
 {
@@ -405,6 +417,7 @@ class Record_table_manager_test : public testing::Test
                {"float-table", ftable},
                {"float-table2", ftable2},
                {"ftab3", ftable3}},
+              std::ref(operator_result_spy),
               std::ref(operator_spy)) {};
 
     virtual void SetUp()
@@ -424,6 +437,7 @@ class Record_table_manager_test : public testing::Test
     Dump_spy<float> float_dump_spy3;
     Table<float> ftable3;
     Operator_spy operator_spy;
+    Operator_result_spy operator_result_spy;
     Table_manager mgr;
 };
 
@@ -503,13 +517,19 @@ TEST_F(Record_table_manager_test, dump_state_fail)
     EXPECT_FALSE(mgr.dump_tables_state(get_substring_matcher("tab")));
 }
 
-// As a side-effect of doing other operation, mgr outputs the names of the tables that match sub-string.
+// As a side-effect of doing other operation, mgr outputs the names of the tables that match sub-string
+// and the results from the operation on each table.
 TEST_F(Record_table_manager_test, names)
 {
     EXPECT_TRUE(mgr.dump_tables(get_substring_matcher("f")));
 
     ASSERT_EQ(3, operator_spy.lines.size());
-    EXPECT_EQ("Table 'float-table'\n", operator_spy.lines[0]);
-    EXPECT_EQ("Table 'float-table2'\n", operator_spy.lines[1]);
-    EXPECT_EQ("Table 'ftab3'\n", operator_spy.lines[2]);
+    EXPECT_EQ("float-table", operator_spy.lines[0]);
+    EXPECT_EQ("float-table2", operator_spy.lines[1]);
+    EXPECT_EQ("ftab3", operator_spy.lines[2]);
+
+    ASSERT_EQ(3, operator_result_spy.results.size());
+    EXPECT_EQ(Table_op_itf::Result::OK, operator_result_spy.results[0].first);
+    EXPECT_EQ(Table_op_itf::Result::OK, operator_result_spy.results[1].first);
+    EXPECT_EQ(Table_op_itf::Result::OK, operator_result_spy.results[2].first);
 }

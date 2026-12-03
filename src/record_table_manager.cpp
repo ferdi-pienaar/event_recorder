@@ -9,8 +9,9 @@ namespace Event_record
 {
 
 Table_manager::Table_manager(const std::map<std::string, Table_op_itf &> &tables,
+                             OPERATOR_RESULT_CALLBACK op_res,
                              OPERATOR_OUTPUT_CALLBACK op_out)
-    : m_tables(tables), m_operator_out(op_out)
+    : m_tables(tables), m_operator_result(op_res), m_operator_out(op_out)
 {
 }
 
@@ -51,9 +52,8 @@ bool Table_manager::dump_tables_state(
 }
 
 // Call table_fn for all tables in this manager that have names that return true from matcher.
-// xxx could we return an error string for a failed operation?
 bool Table_manager::do_tables(const std::function<bool(const std::string &)> &name_matcher,
-                              const std::function<bool(Table_op_itf &)> &table_fn) const
+                              const std::function<Table_op_itf::Result(Table_op_itf &)> &table_fn) const
 {
     // Lambda returns true iff the user-provided name_matcher matches the Table's name.
     auto matcher = [&](const std::pair<std::string, Table_op_itf &> &item)
@@ -72,23 +72,26 @@ bool Table_manager::do_tables(const std::function<bool(const std::string &)> &na
 
         // Found a matching table: output its name so operator knows this table matched their input.
         auto &[name, table] = *iter;
-        operator_msg("Table '" + name + "'\n");
 
-        if (table_fn(table) == false)
+        if (m_operator_out != nullptr)
         {
-            operator_msg("Operation failed on table '" + name + "'\n");
+            m_operator_out(name);
+        }
+
+        Table_op_itf::Result table_result = table_fn(table);
+        // Pass result to operator.
+        if (m_operator_result != nullptr)
+        {
+            m_operator_result(table_result, name);
+        }
+
+        if (table_result != Table_op_itf::Result::OK)
+        {
             result = false;
         }
     }
     return result;
 }
 
-// Send msg to operator.
-void Table_manager::operator_msg(const std::string &m) const
-{
-    if (m_operator_out == nullptr)
-        return;
-    m_operator_out(m);
-}
 
 } // namespace Event_record

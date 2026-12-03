@@ -51,13 +51,13 @@ public:
     void stop() noexcept override { m_stopped = true; };
 
     // Operator interface.
-    bool set_size(unsigned) noexcept override;
-    bool enable(bool) noexcept override;
-    bool oneshot(bool) noexcept override;
-    bool clear() noexcept override;
+    Table_op_itf::Result set_size(unsigned) noexcept override;
+    Table_op_itf::Result enable(bool) noexcept override;
+    Table_op_itf::Result oneshot(bool) noexcept override;
+    Table_op_itf::Result clear() noexcept override;
     // Call the registered dump callback for each written entry.
-    bool dump() const override;
-    bool dump_state() const override;
+    Table_op_itf::Result dump() const override;
+    Table_op_itf::Result dump_state() const override;
     unsigned size() const noexcept override { return m_config.get_size(); }
     bool enabled() const noexcept override { return m_config.get_enabled(); }
     bool oneshot() const noexcept override;
@@ -112,29 +112,29 @@ template <typename ENTRY, RolloverType RT> ENTRY &Table<ENTRY, RT>::get_write_en
     return entry;
 }
 
-template <typename ENTRY, RolloverType RT> bool Table<ENTRY, RT>::set_size(unsigned size) noexcept
+template <typename ENTRY, RolloverType RT>
+Table_op_itf::Result Table<ENTRY, RT>::set_size(unsigned size) noexcept
 {
     if (m_config.get_enabled())
     {
-        // xxx WARNING -- don't allow modifying size while enabled.
-        return false;
+        return Table_op_itf::Result::FAIL_WHILE_ENABLED;
     }
 
     m_config.set_size(size);
     // Free allocated memory -- even if the new size is the same as the current size.
     // Memory will be allocated if client enables.
     free_entries();
-    return true;
+    return Table_op_itf::Result::OK;
 }
 
-template <typename ENTRY, RolloverType RT> bool Table<ENTRY, RT>::enable(bool ena) noexcept
+template <typename ENTRY, RolloverType RT>
+Table_op_itf::Result Table<ENTRY, RT>::enable(bool ena) noexcept
 {
     if (ena)
     {
         if (m_config.get_size() == 0)
         {
-            // Can't enable if size is 0.
-            return false;
+            return Table_op_itf::Result::FAIL_WHILE_SIZE_0;
         }
 
         if (m_entries == nullptr)
@@ -145,24 +145,28 @@ template <typename ENTRY, RolloverType RT> bool Table<ENTRY, RT>::enable(bool en
     }
 
     m_config.set_enabled(ena);
-    return true;
+    return Table_op_itf::Result::OK;
 }
 
 // Note that if operator switches to oneshot mode when the table is already full, we'll
 // set m_stopped after one more entry is added in oneshot mode.
 template <typename ENTRY, RolloverType RT>
-bool Table<ENTRY, RT>::oneshot(bool mode_oneshot) noexcept
+Table_op_itf::Result Table<ENTRY, RT>::oneshot(bool mode_oneshot) noexcept
 {
-    // Accept setting mode to oneshot, reject rollover.
-    if (RT == RolloverType::Oneshot) return mode_oneshot;
+    if (RT == RolloverType::Oneshot)
+    {
+        return mode_oneshot ? Table_op_itf::Result::OK : Table_op_itf::Result::FAIL_RUNTIME_CHANGE;
+    }
 
-    // Accept setting mode to rollover, reject oneshot.
-    if (RT == RolloverType::Rollover) return not mode_oneshot;
+    if (RT == RolloverType::Rollover)
+    {
+        return mode_oneshot ? Table_op_itf::Result::FAIL_RUNTIME_CHANGE : Table_op_itf::Result::OK;
+    }
 
     // Mode can be modified at run-time, so modify it (if not enabled).
     if (m_config.get_enabled())
     {
-        return false;
+        return Table_op_itf::Result::FAIL_WHILE_ENABLED;
     }
 
     if (!mode_oneshot)
@@ -171,46 +175,48 @@ bool Table<ENTRY, RT>::oneshot(bool mode_oneshot) noexcept
         m_stopped = false;
     }
     m_config.set_oneshot(mode_oneshot);
-    return true;
+    return Table_op_itf::Result::OK;
 }
 
 // This clears what has been written, but does not free entry memory.
-template <typename ENTRY, RolloverType RT> bool Table<ENTRY, RT>::clear() noexcept
+template <typename ENTRY, RolloverType RT>
+Table_op_itf::Result Table<ENTRY, RT>::clear() noexcept
 {
     if (m_config.get_enabled())
     {
-        return false;
+        return Table_op_itf::Result::FAIL_WHILE_ENABLED;
     }
-
     m_num_written_entries = 0;
     m_write = m_entries;
     m_stopped = false;
-    return true;
+    return Table_op_itf::Result::OK;
 }
 
 // xxx only if not enabled?
-template <typename ENTRY, RolloverType RT> bool Table<ENTRY, RT>::dump() const
+template <typename ENTRY, RolloverType RT>
+Table_op_itf::Result Table<ENTRY, RT>::dump() const
 {
     if (m_dump_cb == nullptr)
     {
-        return false;
+        return Table_op_itf::Result::FAIL_CALLBACK_NOT_REGISTERED;
     }
     Table_iterator<ENTRY, RT> iter(*this);
     for (iter.begin(); !iter.end(); iter.next())
     {
         m_dump_cb(iter.get_current());
     }
-    return true;
+    return Table_op_itf::Result::OK;
 }
 
-template <typename ENTRY, RolloverType RT> bool Table<ENTRY, RT>::dump_state() const
+template <typename ENTRY, RolloverType RT>
+Table_op_itf::Result Table<ENTRY, RT>::dump_state() const
 {
     if (m_dump_state_cb == nullptr)
     {
-        return false;
+        return Table_op_itf::Result::FAIL_CALLBACK_NOT_REGISTERED;
     }
     m_dump_state_cb(*this);
-    return true;
+    return Table_op_itf::Result::OK;
 }
 
 template <typename ENTRY, RolloverType RT> bool Table<ENTRY, RT>::oneshot() const noexcept

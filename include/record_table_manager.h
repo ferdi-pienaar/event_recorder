@@ -14,19 +14,20 @@
  */
 #pragma once
 #include "record_table_manager_itf.h"
+#include "record_table_op_itf.h"
 #include <map>
 
 namespace Event_record
 {
 
-class Table_op_itf;
-
 class Table_manager : public Table_manager_interface
 {
 public:
     using OPERATOR_OUTPUT_CALLBACK = std::function<void(const std::string &)>;
+    using OPERATOR_RESULT_CALLBACK = std::function<void(Table_op_itf::Result, const std::string &)>;
 
     Table_manager(const std::map<std::string, Table_op_itf &> &,
+                  OPERATOR_RESULT_CALLBACK op_res = nullptr,
                   OPERATOR_OUTPUT_CALLBACK op_out = nullptr);
     bool dump_tables(const std::function<bool(const std::string &)> &) const override;
     bool enable_tables(const std::function<bool(const std::string &)> &, bool ena) const override;
@@ -38,11 +39,11 @@ public:
 
 private:
     bool do_tables(const std::function<bool(const std::string &)> &,
-                   const std::function<bool(Table_op_itf &)> &) const;
-    void operator_msg(const std::string &) const;
+                   const std::function<Table_op_itf::Result(Table_op_itf &)> &) const;
 
     std::map<std::string, Table_op_itf &> m_tables;
     const OPERATOR_OUTPUT_CALLBACK m_operator_out = nullptr;
+    const OPERATOR_RESULT_CALLBACK m_operator_result = nullptr;
 };
 
 } // namespace Event_record

@@ -4,7 +4,7 @@
  * also modify Table config. The following operations clear the table: clear, set_size.
  */
 #pragma once
-#include "record_table_init_config.h"
+#include <map>
 
 namespace Event_record
 {
@@ -15,13 +15,24 @@ namespace Event_record
 class Table_op_itf
 {
 public:
-    virtual bool set_size(unsigned) noexcept = 0;
-    virtual bool enable(bool) noexcept = 0;
-    virtual bool oneshot(bool) noexcept = 0;
-    virtual bool clear() noexcept = 0;
+    enum class Result
+    {
+        OK,
+        FAIL_WHILE_SIZE_0,
+        FAIL_RUNTIME_CHANGE,
+        FAIL_WHILE_ENABLED,
+        FAIL_CALLBACK_NOT_REGISTERED
+    };
+
+    static std::map<Result, const char *> m_result_msg;
+
+    virtual Result set_size(unsigned) noexcept = 0;
+    virtual Result enable(bool) noexcept = 0;
+    virtual Result oneshot(bool) noexcept = 0;
+    virtual Result clear() noexcept = 0;
     // Call the registered dump callback for each written entry.
-    virtual bool dump() const = 0;
-    virtual bool dump_state() const = 0;
+    virtual Result dump() const = 0;
+    virtual Result dump_state() const = 0;
     virtual unsigned size() const noexcept = 0;
     virtual bool enabled() const noexcept = 0;
     virtual bool oneshot() const noexcept = 0;

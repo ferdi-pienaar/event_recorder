@@ -25,6 +25,7 @@ option(ENABLE_COVERAGE "Enable coverage reporting" OFF)
 add_library(event_recorder
     src/record_table_init_config.cpp
     src/record_table_manager.cpp
+    src/record_table_op_itf.cpp
 )
 # Alias allows clients to use namespace for both embedded and installed builds.
 add_library(event_recorder::event_recorder ALIAS event_recorder)
