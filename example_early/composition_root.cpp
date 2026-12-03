@@ -23,7 +23,8 @@ int main(int argc, char *argv[])
 {
     ev_gen.run();
 
-    Table_manager table_mgr({{"time", table}}, nullptr /*xxx*/, operator_out_cb);
+    // Callbacks aren't provided because they're not needed when the manager has just one table.
+    Table_manager table_mgr({{"time", table}});
     Operator oper(table_mgr);
 
     ev_gen.run();

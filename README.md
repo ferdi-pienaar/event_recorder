@@ -157,6 +157,3 @@ This library is loosely coupled to its clients:
 
 # Performance
 When recording an event, there is some overhead associated with checking if the table is in oneshot or rollover mode, and, if in oneshot mode, stopping data gathering if the table is full. If performance is critical, use the Table variant TableRollover, which is hardcoded to rollover mode, or TableOneshot, hardcoded to oneshot mode. For these variants, the rollover/oneshot mode cannot be changed at run-time.
-
-# Todo
-Table operator methods could return more detailed error than true/false.

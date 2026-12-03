@@ -515,6 +515,19 @@ TEST_F(Record_table_manager_test, dump_state)
 TEST_F(Record_table_manager_test, dump_state_fail)
 {
     EXPECT_FALSE(mgr.dump_tables_state(get_substring_matcher("tab")));
+
+    ASSERT_EQ(operator_result_spy.results.size(), 4);
+    EXPECT_EQ(operator_result_spy.results[0],
+              std::make_pair(Table_op_itf::Result::FAIL_CALLBACK_NOT_REGISTERED,
+                             std::string("float-table")));
+    EXPECT_EQ(operator_result_spy.results[1],
+              std::make_pair(Table_op_itf::Result::OK, std::string("float-table2")));
+    EXPECT_EQ(operator_result_spy.results[2],
+              std::make_pair(Table_op_itf::Result::FAIL_CALLBACK_NOT_REGISTERED,
+                             std::string("ftab3")));
+    EXPECT_EQ(operator_result_spy.results[3],
+              std::make_pair(Table_op_itf::Result::FAIL_CALLBACK_NOT_REGISTERED,
+                             std::string("int-table")));
 }
 
 // As a side-effect of doing other operation, mgr outputs the names of the tables that match sub-string
@@ -529,7 +542,7 @@ TEST_F(Record_table_manager_test, names)
     EXPECT_EQ("ftab3", operator_spy.lines[2]);
 
     ASSERT_EQ(3, operator_result_spy.results.size());
-    EXPECT_EQ(Table_op_itf::Result::OK, operator_result_spy.results[0].first);
-    EXPECT_EQ(Table_op_itf::Result::OK, operator_result_spy.results[1].first);
-    EXPECT_EQ(Table_op_itf::Result::OK, operator_result_spy.results[2].first);
+    EXPECT_EQ(std::make_pair(Table_op_itf::Result::OK, std::string("float-table")), operator_result_spy.results[0]);
+    EXPECT_EQ(std::make_pair(Table_op_itf::Result::OK, std::string("float-table2")), operator_result_spy.results[1]);
+    EXPECT_EQ(std::make_pair(Table_op_itf::Result::OK, std::string("ftab3")), operator_result_spy.results[2]);
 }

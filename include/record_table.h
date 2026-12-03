@@ -28,7 +28,6 @@
 #include "record_table_op_itf.h"
 #include <assert.h>
 #include <functional>
-#include <string>
 
 namespace Event_record
 {

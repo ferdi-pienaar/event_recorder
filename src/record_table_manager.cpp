@@ -3,7 +3,6 @@
  */
 #include "record_table_manager.h"
 #include "record_table_op_itf.h"
-#include <sstream>
 
 namespace Event_record
 {
